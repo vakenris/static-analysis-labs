@@ -81,9 +81,8 @@ else:
 alpha = 0.05
 k = n - 2
 t_obs, t_crit = student_test(r, k, alpha)
-print(f"\nα = {alpha}, n = {n} пар, k = {k}")
-print("Критерий Стьюдента применяется в предположении двумерной нормальности.")
-print("H₀: ρ_xy = 0. В генеральной совокупности линейная корреляция между возрастом и частотой равна нулю.")
+print()
+print("H₀: ρ_xy = 0.")
 print("H₁: ρ_xy ≠ 0.")
 print(f"t_набл = {t_obs:.4f}, |t_набл| = {abs(t_obs):.4f}, t_кр = {t_crit:.4f}")
 if abs(t_obs) < t_crit:
