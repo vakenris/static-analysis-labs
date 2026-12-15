@@ -23,30 +23,37 @@ print("Лабораторная 3.3. Гипотеза о генеральной 
 print(f"Нулевая гипотеза H0: D(X) = σ² = {general_variance:.4f}")
 print(f"Уровень значимости α = {alpha}")
 print(f"Объем выборки n = {n}; число степеней свободы k = {k}")
-print(f"Исправленная выборочная дисперсия s² = {s_squared:.4f}")
 print(f"chi2_набл = {chi2_observed:.4f}")
 
 print("\nа) Конкурирующая гипотеза H1: D(X) > σ²")
 chi2_crit = chi2.ppf(1 - alpha, k)
 print(f"Критическая область: chi2 > {chi2_crit:.4f}")
 if chi2_observed < chi2_crit:
-    print("ВЫВОД: нет оснований отвергнуть H0; данные согласуются с нулевой гипотезой.")
+    print(f"ВЫВОД: нет оснований отвергнуть H0 о равенстве генеральной дисперсии {general_variance:.4f} лет². "
+          f"chi2_набл = {chi2_observed:.4f} < chi2_кр = {chi2_crit:.4f}.")
 else:
-    print("ВЫВОД: H0 отвергается в пользу H1: D(X) > σ².")
+    print(f"ВЫВОД: H0 отвергается в пользу H1: D(X) > {general_variance:.4f} лет². "
+          f"chi2_набл = {chi2_observed:.4f} ≥ chi2_кр = {chi2_crit:.4f}.")
 
 print("\nб) Конкурирующая гипотеза H1: D(X) ≠ σ²")
 chi2_left = chi2.ppf(alpha / 2, k)
 chi2_right = chi2.ppf(1 - alpha / 2, k)
 print(f"Критическая область: chi2 < {chi2_left:.4f} или chi2 > {chi2_right:.4f}")
 if chi2_left < chi2_observed < chi2_right:
-    print("ВЫВОД: нет оснований отвергнуть H0; данные согласуются с нулевой гипотезой.")
+    print(f"ВЫВОД: нет оснований отвергнуть H0 о равенстве генеральной дисперсии {general_variance:.4f} лет². "
+          f"chi2_кр1 = {chi2_left:.4f} < chi2_набл = {chi2_observed:.4f} "
+          f"< chi2_кр2 = {chi2_right:.4f}.")
 else:
-    print("ВЫВОД: H0 отвергается в пользу H1: D(X) ≠ σ².")
+    print(f"ВЫВОД: H0 отвергается в пользу H1: D(X) ≠ {general_variance:.4f} лет². "
+          f"chi2_набл = {chi2_observed:.4f} вне интервала "
+          f"(chi2_кр1 = {chi2_left:.4f}; chi2_кр2 = {chi2_right:.4f}).")
 
 print("\nв) Конкурирующая гипотеза H1: D(X) < σ²")
 chi2_crit = chi2.ppf(alpha, k)
 print(f"Критическая область: chi2 < {chi2_crit:.4f}")
 if chi2_observed > chi2_crit:
-    print("ВЫВОД: нет оснований отвергнуть H0; данные согласуются с нулевой гипотезой.")
+    print(f"ВЫВОД: нет оснований отвергнуть H0 о равенстве генеральной дисперсии {general_variance:.4f} лет². "
+          f"chi2_набл = {chi2_observed:.4f} > chi2_кр = {chi2_crit:.4f}.")
 else:
-    print("ВЫВОД: H0 отвергается в пользу H1: D(X) < σ².")
+    print(f"ВЫВОД: H0 отвергается в пользу H1: D(X) < {general_variance:.4f} лет². "
+          f"chi2_набл = {chi2_observed:.4f} ≤ chi2_кр = {chi2_crit:.4f}.")
