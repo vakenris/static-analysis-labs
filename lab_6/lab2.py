@@ -17,7 +17,7 @@ data = [
     (2021, 3624.6, 57244, 1077.7, 159875.4, 11, 644.2, 2004.4),
 ]
 
-
+# функция МНК
 def least_squares(m, x, y):
     y = np.asarray(y, dtype=float).reshape(-1)
     x = np.asarray(x, dtype=float).reshape(len(y), m)
@@ -27,82 +27,52 @@ def least_squares(m, x, y):
     theta = inverse_matrix @ C.T @ y
     return theta.tolist(), inverse_matrix.tolist()
 
-
+# коэффициенты корреляции Пирсона
 def pearson(x, y):
-    n = len(x)
-    x_mean = sum(x) / n
-    y_mean = sum(y) / n
-    product_sum = 0.0
-    x_squared_sum = 0.0
-    y_squared_sum = 0.0
-
-    for x_value, y_value in zip(x, y):
-        x_deviation = x_value - x_mean
-        y_deviation = y_value - y_mean
-        product_sum += x_deviation * y_deviation
-        x_squared_sum += x_deviation ** 2
-        y_squared_sum += y_deviation ** 2
-
-    correlation = product_sum / math.sqrt(x_squared_sum * y_squared_sum)
-    return correlation
-
-
-def predict(x, theta):
-    y_model = []
-    for row in x:
-        predicted = theta[0]
-        for coefficient, value in zip(theta[1:], row):
-            predicted += coefficient * value
-        y_model.append(predicted)
-    return y_model
-
-
-def regression_sums(y, y_model):
+    x_mean = sum(x) / len(x)
     y_mean = sum(y) / len(y)
-    total_sum = 0.0
-    factor_sum = 0.0
-    residual_sum = 0.0
+    x_deviations = [value - x_mean for value in x]
+    y_deviations = [value - y_mean for value in y]
+    product_sum = sum(a * b for a, b in zip(x_deviations, y_deviations))
+    x_squared_sum = sum(value ** 2 for value in x_deviations)
+    y_squared_sum = sum(value ** 2 for value in y_deviations)
+    return product_sum / math.sqrt(x_squared_sum * y_squared_sum)
 
-    for observed, predicted in zip(y, y_model):
-        total_sum += (observed - y_mean) ** 2
-        factor_sum += (predicted - y_mean) ** 2
-        residual_sum += (observed - predicted) ** 2
-
-    return total_sum, factor_sum, residual_sum
-
-
+# Дисперсионный анализ
 def variance_analysis(m, y, y_model):
     n = len(y)
-    total_sum, factor_sum, residual_sum = regression_sums(y, y_model)
+    y_mean = sum(y) / n
+    factor_sum = sum((value - y_mean) ** 2 for value in y_model)
+    residual_sum = sum((observed - predicted) ** 2 for observed, predicted in zip(y, y_model))
     factor_variance = factor_sum / m
     residual_variance = residual_sum / (n - m - 1)
     f_observed = factor_variance / residual_variance
     p_value = float(f.sf(f_observed, m, n - m - 1))
     return factor_variance, residual_variance, f_observed, p_value
 
-
-def coefficient_analysis(m, y, y_model, theta, inverse_matrix):
-    n = len(y)
-    total_sum, factor_sum, residual_sum = regression_sums(y, y_model)
-    model_error = math.sqrt(residual_sum / (n - m - 1))
+# Анализ статической значимости коэффициентов модели
+def coefficient_analysis(theta, inverse_matrix, residual_variance, df_error):
+    model_error = math.sqrt(residual_variance)
     results = []
 
     for j, coefficient in enumerate(theta):
         coefficient_error = model_error * math.sqrt(inverse_matrix[j][j])
         t_observed = coefficient / coefficient_error
-        p_value = float(2 * t.sf(abs(t_observed), n - m - 1))
+        p_value = float(2 * t.sf(abs(t_observed), df_error))
         results.append((coefficient, coefficient_error, t_observed, p_value))
 
     return results
 
-
-def general_analysis(m, y, y_model):
+# Общая оценка качества регрессионной модели
+def general_analysis(m, y, y_model, residual_variance):
     n = len(y)
-    total_sum, factor_sum, residual_sum = regression_sums(y, y_model)
+    y_mean = sum(y) / n
+    total_sum = sum((value - y_mean) ** 2 for value in y)
+    residual_sum = sum((observed - predicted) ** 2 for observed, predicted in zip(y, y_model))
     r_squared = 1 - residual_sum / total_sum
     adjusted_r_squared = 1 - (n - 1) / (n - m - 1) * (1 - r_squared)
     multiple_r = math.sqrt(r_squared)
-    model_error = math.sqrt(residual_sum / (n - m - 1))
+    model_error = math.sqrt(residual_variance)
     return r_squared, adjusted_r_squared, multiple_r, model_error
 
 
@@ -129,20 +99,15 @@ theta, inverse_matrix = least_squares(len(factor_names), x, y)
 print(model_equation(theta, factor_names))
 
 print("\nЗадание 2. Матрица парных корреляций")
-columns = [[row[j] for row in x] for j in range(len(factor_names))]
-columns.append(y)
+columns = list(zip(*x)) + [y]
 
-correlation_matrix = [
-    [pearson(first_column, second_column) for second_column in columns]
-    for first_column in columns
-]
+correlation_matrix = [[pearson(a, b) for b in columns] for a in columns]
 
 column_names = factor_names + ["y"]
 print(f"{'':>5}" + "".join(f"{name:>10}" for name in column_names))
 
 for name, row in zip(column_names, correlation_matrix):
-    line = "".join(f"{correlation:>10.4f}" for correlation in row)
-    print(f"{name:>5}" + line)
+    print(f"{name:>5}" + "".join(f"{correlation:>10.4f}" for correlation in row))
 
 correlated_pairs = []
 for i in range(len(factor_names)):
@@ -156,17 +121,13 @@ if correlated_pairs:
 else:
     print("\nВЫВОД: мультиколлинеарность по парным корреляциям не выявлена.")
 
-active_indices = []
-excluded_names = []
-for j, name in enumerate(factor_names):
-    correlation = correlation_matrix[j][-1]
-    if abs(correlation) < correlation_limit:
-        excluded_names.append(name)
-    else:
-        active_indices.append(j)
+excluded_names = [
+    name for j, name in enumerate(factor_names)
+    if abs(correlation_matrix[j][-1]) < correlation_limit
+]
+active_indices = [j for j, name in enumerate(factor_names) if name not in excluded_names]
 
-print(f"Исключены по |r(xj, y)| < {correlation_limit:.1f}: "
-      + ", ".join(excluded_names) + ".")
+print(f"Исключены по |r(xj, y)| < {correlation_limit:.1f}: {', '.join(excluded_names)}.")
 
 print("\nЗадания 3–4. Анализ модели и пошаговое исключение факторов")
 print(f"α = {alpha:.1f}; p-значения для остановки округляются до десятых.")
@@ -178,11 +139,11 @@ while True:
 
     m = len(active_indices)
     theta, inverse_matrix = least_squares(m, factors, y)
-    y_model = predict(factors, theta)
+    y_model = [theta[0] + sum(b * value for b, value in zip(theta[1:], row)) for row in factors]
 
     factor_variance, residual_variance, f_observed, f_p_value = variance_analysis(m, y, y_model)
-    coefficient_results = coefficient_analysis(m, y, y_model, theta, inverse_matrix)
-    r_squared, adjusted_r_squared, multiple_r, model_error = general_analysis(m, y, y_model)
+    coefficient_results = coefficient_analysis(theta, inverse_matrix, residual_variance, len(y) - m - 1)
+    r_squared, adjusted_r_squared, multiple_r, model_error = general_analysis(m, y, y_model, residual_variance)
 
     if step == 1:
         initial_adjusted_r_squared = adjusted_r_squared
@@ -195,11 +156,9 @@ while True:
 
     print("\nЗначимость коэффициентов")
     print(f"{'Параметр':<10} {'θj':>12} {'sj':>12} {'Tj':>10} {'p':>10} {'p (окр.)':>10}")
-    coefficient_names = ["θ0"] + active_names
-    for name, result in zip(coefficient_names, coefficient_results):
-        coefficient, coefficient_error, t_observed, p_value = result
-        print(f"{name:<10} {coefficient:>12.4f} {coefficient_error:>12.4f} "
-              f"{t_observed:>10.4f} {p_value:>10.6f} {p_value:>10.1f}")
+    for name, (value, error, statistic, p_value) in zip(["θ0"] + active_names, coefficient_results):
+        print(f"{name:<10} {value:>12.4f} {error:>12.4f} "
+              f"{statistic:>10.4f} {p_value:>10.6f} {p_value:>10.1f}")
 
     print("\nОбщий анализ")
     print(f"R² = {r_squared:.4f}; R²_adj = {adjusted_r_squared:.4f}")
@@ -218,42 +177,28 @@ while True:
 print(f"\nВЫВОД: после округления до десятых p-значения оставшихся факторов ≤ {alpha:.1f}. "
       f"При пошаговом исключении R²_adj вырос с {initial_adjusted_r_squared:.4f} "
       f"до {adjusted_r_squared:.4f}.")
-if f_p_value <= alpha:
-    print("Уравнение регрессии статистически значимо.")
-else:
-    print("Уравнение регрессии статистически незначимо.")
+print("Уравнение регрессии статистически " +
+      ("значимо." if f_p_value <= alpha else "незначимо."))
 
 print("\nСтандартизированное уравнение итоговой модели")
 n = len(y)
 y_mean = sum(y) / n
-y_squared_sum = 0.0
-for value in y:
-    y_squared_sum += (value - y_mean) ** 2
-y_std = math.sqrt(y_squared_sum / n)
+y_std = math.sqrt(sum((value - y_mean) ** 2 for value in y) / n)
 
 standardized_coefficients = []
 for position, j in enumerate(active_indices):
-    values = columns[j]
-    factor_mean = sum(values) / n
-    factor_squared_sum = 0.0
-    for value in values:
-        factor_squared_sum += (value - factor_mean) ** 2
-    factor_std = math.sqrt(factor_squared_sum / n)
-    standardized_coefficient = theta[position + 1] * factor_std / y_std
-    standardized_coefficients.append(standardized_coefficient)
+    factor_mean = sum(columns[j]) / n
+    factor_std = math.sqrt(sum((value - factor_mean) ** 2 for value in columns[j]) / n)
+    standardized_coefficients.append(theta[position + 1] * factor_std / y_std)
 
 standardized_equation = f"g_y = {standardized_coefficients[0]:.4f}*g_{active_names[0]}"
-for position in range(1, len(active_names)):
-    coefficient = standardized_coefficients[position]
-    name = active_names[position]
+for name, coefficient in zip(active_names[1:], standardized_coefficients[1:]):
     sign = "+" if coefficient >= 0 else "−"
     standardized_equation += f" {sign} {abs(coefficient):.4f}*g_{name}"
 print(standardized_equation)
 
-strongest_position = max(range(len(active_names)), key=lambda j: abs(standardized_coefficients[j]))
-
-strongest_name = active_names[strongest_position]
-strongest_coefficient = standardized_coefficients[strongest_position]
+strongest_name, strongest_coefficient = max(zip(active_names, standardized_coefficients),
+                                         key=lambda item: abs(item[1]))
 print(f"\nВЫВОД: в итоговой модели сильнее влияет {strongest_name}, "
       f"так как у него наибольший модуль стандартизированного коэффициента: "
       f"|φ| = {abs(strongest_coefficient):.4f}.")
