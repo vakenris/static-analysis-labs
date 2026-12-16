@@ -177,24 +177,3 @@ while True:
 print("\nВЫВОД: в итоговой модели оставлены факторы " + ", ".join(active_names) + ".")
 print("Уравнение регрессии статистически " +
       ("значимо." if f_p_value <= alpha else "незначимо."))
-
-print("\nСтандартизированное уравнение итоговой модели")
-n = len(y)
-y_mean = sum(y) / n
-y_std = math.sqrt(sum((value - y_mean) ** 2 for value in y) / n)
-
-standardized_coefficients = []
-for position, j in enumerate(active_indices):
-    factor_mean = sum(columns[j]) / n
-    factor_std = math.sqrt(sum((value - factor_mean) ** 2 for value in columns[j]) / n)
-    standardized_coefficients.append(theta[position + 1] * factor_std / y_std)
-
-standardized_equation = f"g_y = {standardized_coefficients[0]:.4f}*g_{active_names[0]}"
-for name, coefficient in zip(active_names[1:], standardized_coefficients[1:]):
-    sign = "+" if coefficient >= 0 else "−"
-    standardized_equation += f" {sign} {abs(coefficient):.4f}*g_{name}"
-print(standardized_equation)
-
-strongest_name, strongest_coefficient = max(zip(active_names, standardized_coefficients),
-                                         key=lambda item: abs(item[1]))
-print(f"\nВЫВОД: наибольший стандартизированный вклад имеет {strongest_name}.")
