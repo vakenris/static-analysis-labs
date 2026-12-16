@@ -174,9 +174,7 @@ while True:
     print(f"\nИсключается {factor_names[removed_index]}: p = {largest_p_value:.6f}.")
     step += 1
 
-print(f"\nВЫВОД: после округления до десятых p-значения оставшихся факторов ≤ {alpha:.1f}. "
-      f"При пошаговом исключении R²_adj вырос с {initial_adjusted_r_squared:.4f} "
-      f"до {adjusted_r_squared:.4f}.")
+print("\nВЫВОД: в итоговой модели оставлены факторы " + ", ".join(active_names) + ".")
 print("Уравнение регрессии статистически " +
       ("значимо." if f_p_value <= alpha else "незначимо."))
 
@@ -199,6 +197,4 @@ print(standardized_equation)
 
 strongest_name, strongest_coefficient = max(zip(active_names, standardized_coefficients),
                                          key=lambda item: abs(item[1]))
-print(f"\nВЫВОД: в итоговой модели сильнее влияет {strongest_name}, "
-      f"так как у него наибольший модуль стандартизированного коэффициента: "
-      f"|φ| = {abs(strongest_coefficient):.4f}.")
+print(f"\nВЫВОД: наибольший стандартизированный вклад имеет {strongest_name}.")
